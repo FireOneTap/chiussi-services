@@ -62,7 +62,7 @@ test('Administration anonyme refusée et origine externe bloquée',async({page,r
  expect((await request.get('/api/debug/hostname')).status()).toBe(404)
 })
 test('Pages publiques et fichiers de référencement disponibles',async({request})=>{
- for(const path of ['/tarifs','/zones-intervention','/services/depannage-informatique','/services/wifi-installation','/services/accompagnement-numerique','/services/informatique-professionnels','/mentions','/robots.txt','/sitemap.xml','/opengraph-image','/icon.svg']) expect((await request.get(path)).status(),path).toBe(200)
+ for(const path of ['/tarifs','/zones-intervention','/services/depannage-informatique','/services/wifi-installation','/services/accompagnement-numerique','/services/informatique-professionnels','/mentions','/robots.txt','/sitemap.xml','/opengraph-image','/icon.png']) expect((await request.get(path)).status(),path).toBe(200)
  const robots=await(await request.get('/robots.txt')).text(); expect(robots).not.toContain('Disallow: /_next/')
  const sitemap=await(await request.get('/sitemap.xml')).text(); expect(sitemap).toContain('/services/depannage-informatique');expect(sitemap).not.toContain('/dashboard')
 })

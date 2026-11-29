@@ -18,7 +18,7 @@ const envSchema = z.object({
   NEXT_PUBLIC_APP_URL: z.string().url('NEXT_PUBLIC_APP_URL must be a valid URL'),
   
   // reCAPTCHA threshold (optional)
-  RECAPTCHA_SCORE_THRESHOLD: z.string().transform(Number).pipe(z.number().min(0).max(1)).optional().default('0.5'),
+  RECAPTCHA_SCORE_THRESHOLD: z.string().transform(Number).pipe(z.number().min(0).max(1)).optional().default(0.5),
 })
 
 export type Env = z.infer<typeof envSchema>
@@ -34,7 +34,7 @@ export function validateEnv(): Env {
     return envSchema.parse(env)
   } catch (error) {
     if (error instanceof z.ZodError) {
-      const missingVars = error.errors
+      const missingVars = error.issues
         .map(e => `${e.path.join('.')} - ${e.message}`)
         .join('\n')
       

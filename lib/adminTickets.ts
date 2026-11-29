@@ -4,17 +4,17 @@ export const ticketStatuses = ['nouveau', 'contacté', 'planifié', 'en cours', 
 export const ticketFields = 'id,full_name,email,phone,city,description,service_type,status,created_at,internal_notes,follow_up_at,updated_at,deleted_at'
 
 const EmailSchema = z.string().trim().max(254).refine(value => !value || z.string().email().safeParse(value).success,
-  'Indiquez un email valide.').default('')
+  'Indiquez un email valide.')
 const PhoneSchema = z.string().trim().max(30).transform(value => value.replace(/[\s.()-]/g, ''))
-  .refine(value => !value || /^(?:0[1-9]\d{8}|\+33[1-9]\d{8})$/.test(value), 'Indiquez un numéro français valide.').default('')
+  .refine(value => !value || /^(?:0[1-9]\d{8}|\+33[1-9]\d{8})$/.test(value), 'Indiquez un numéro français valide.')
 
 export const ManualTicketSchema = z.object({
   full_name: z.string().trim().min(2, 'Indiquez le nom du client.').max(100),
   city: z.string().trim().min(2, 'Indiquez la commune.').max(100),
   description: z.string().trim().min(10, 'Décrivez le besoin en quelques mots.').max(2000),
   service_type: z.enum(['Particulier', 'Professionnel', 'Administratif']),
-  email: EmailSchema,
-  phone: PhoneSchema,
+  email: EmailSchema.default(''),
+  phone: PhoneSchema.default(''),
   idempotency_key: z.string().uuid(),
 }).strict().refine(value => !!value.email || !!value.phone, {
   path: ['phone'], message: 'Indiquez au moins un téléphone ou un email pour joindre le client.',

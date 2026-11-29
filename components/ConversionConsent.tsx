@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import { Analytics } from '@vercel/analytics/next'
 import Link from 'next/link'
 import { conversionEvents, conversionPages } from '@/lib/conversions'
 import styles from './ConversionConsent.module.css'
@@ -18,8 +19,10 @@ export function MeasurementPreferences() {
 }
 export default function ConversionConsent() {
   const [open,setOpen] = useState(false)
+  const [analyticsEnabled,setAnalyticsEnabled] = useState(false)
   useEffect(() => {
     setOpen(!readChoice())
+    setAnalyticsEnabled(readChoice() === 'accepted')
     const show = () => setOpen(true)
     const recent = new Map<string,number>()
     function collect(raw: Event) {
@@ -41,6 +44,14 @@ export default function ConversionConsent() {
   function choose(choice: Choice) {
     try { localStorage.setItem(key,JSON.stringify({choice,at:Date.now()})) } catch { /* Without storage, measurement stays off. */ }
     setOpen(false)
+    setAnalyticsEnabled(choice === 'accepted')
   }
-  return open ? <aside className={styles.banner} aria-label="Choix de la mesure des contacts"><strong>Nous aider à améliorer ce site ?</strong><p>Avec votre accord, nous comptons les clics de contact et les demandes envoyées, sans nom ni identifiant visiteur. Votre choix reste modifiable en bas de page. <Link href="/mentions#confidentialite">En savoir plus</Link></p><div className={styles.actions}><button onClick={() => choose('refused')}>Refuser</button><button onClick={() => choose('accepted')}>Accepter</button></div></aside> : null
+  return <> {analyticsEnabled && <Analytics mode="production" beforeSend={(event) => {
+    try {
+      const url = new URL(event.url)
+      // Restrict measurements to the public pages and drop query strings and fragments.
+      if (!(conversionPages as readonly string[]).includes(url.pathname)) return null
+      return { ...event, url: `${url.origin}${url.pathname}` }
+    } catch { return null }
+  }} />} {open ? <aside className={styles.banner} aria-label="Choix de la mesure des contacts"><strong>Nous aider à améliorer ce site ?</strong><p>Avec votre accord, nous comptons les clics de contact et les demandes envoyées, sans nom ni identifiant visiteur. Votre choix reste modifiable en bas de page. <Link href="/mentions#confidentialite">En savoir plus</Link></p><div className={styles.actions}><button onClick={() => choose('refused')}>Refuser</button><button onClick={() => choose('accepted')}>Accepter</button></div></aside> : null}</>
 }

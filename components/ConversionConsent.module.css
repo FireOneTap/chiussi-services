@@ -1,0 +1,9 @@
+.banner { position:fixed; z-index:60; bottom:24px; left:24px; width:min(410px,calc(100vw - 48px)); background:#fff; color:#173044; padding:20px; border:1px solid #ced9df; border-radius:16px; box-shadow:0 8px 40px #07182426; font-size:13px; line-height:1.6; }
+.banner p { margin:6px 0 14px; }
+.banner a { color:#075d77; text-decoration:underline; }
+.actions { display:flex; gap:10px; }
+.actions button { flex:1; background:#173044; color:white; padding:11px 14px; border-radius:8px; font-weight:600; min-height:44px; }
+.actions button:hover { background:#264d67; }
+.actions button:focus-visible,.preferences:focus-visible { outline:3px solid #087b96; outline-offset:3px; }
+.preferences { display:inline-block; text-decoration:underline; font:inherit; color:inherit; min-height:44px; background:transparent; cursor:pointer; }
+@media(max-width:760px) { .banner { bottom:calc(78px + env(safe-area-inset-bottom)); left:14px; width:calc(100vw - 28px); padding:16px; } }

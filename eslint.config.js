@@ -1,75 +1,51 @@
-import js from '@eslint/js';
-import nextPlugin from '@next/eslint-plugin-next';
-import reactPlugin from 'eslint-plugin-react';
-import reactHooksPlugin from 'eslint-plugin-react-hooks';
-import tseslint from 'typescript-eslint';
+import nextPlugin from '@next/eslint-plugin-next'
+import tsPlugin from '@typescript-eslint/eslint-plugin'
+import tsParser from '@typescript-eslint/parser'
 
 export default [
   {
-    ignores: [
-      'node_modules/',
-      '.next/',
-      'out/',
-      'build/',
-      'dist/',
-      'coverage/',
-      'playwright-report/',
-      '.swc/'
-    ]
+    ignores: ['node_modules/', '.next/', 'out/', 'dist/', 'playwright-report/', 'test-results/', 'coverage/', '__tests__/', 'vitest.config.ts'],
   },
-  js.configs.recommended,
-  ...tseslint.configs.recommended,
   {
     files: ['**/*.{js,jsx,ts,tsx}'],
+    languageOptions: {
+      parser: tsParser,
+      parserOptions: {
+        ecmaVersion: 2022,
+        sourceType: 'module',
+        ecmaFeatures: {
+          jsx: true,
+        },
+      },
+      globals: {
+        React: 'readonly',
+        JSX: 'readonly',
+      },
+    },
     plugins: {
-      'react': reactPlugin,
-      'react-hooks': reactHooksPlugin,
-      '@next/next': nextPlugin
+      '@typescript-eslint': tsPlugin,
+      '@next/next': nextPlugin,
     },
     rules: {
-      ...reactPlugin.configs['jsx-runtime'].rules,
-      ...reactHooksPlugin.configs.recommended.rules,
-      ...nextPlugin.configs.recommended.rules,
-      'react-hooks/rules-of-hooks': 'error',
-      'react-hooks/exhaustive-deps': 'off',
-      'react-hooks/immutability': 'off',
-      'no-console': 'off',
-      'no-undef': 'off',
+      'no-console': ['warn', { allow: ['warn', 'error'] }],
+      'prefer-const': 'warn',
+      'no-var': 'error',
+      'eqeqeq': ['warn', 'always'],
+      '@typescript-eslint/no-unused-vars': [
+        'warn',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+        },
+      ],
       '@typescript-eslint/no-explicit-any': 'warn',
-      '@typescript-eslint/no-unused-vars': 'warn',
-      '@typescript-eslint/no-require-imports': 'off',
-      '@next/next/no-html-link-for-pages': 'off',
-      'no-useless-escape': 'warn',
-      'no-prototype-builtins': 'warn',
-      'prefer-const': 'warn'
+      '@typescript-eslint/explicit-function-return-types': 'off',
     },
-    settings: {
-      react: {
-        version: 'detect'
-      }
-    }
   },
   {
-    files: ['__tests__/**/*.{js,ts}', '**/*.test.{js,ts}', '**/*.spec.{js,ts}'],
-    languageOptions: {
-      globals: {
-        describe: 'readonly',
-        it: 'readonly',
-        test: 'readonly',
-        expect: 'readonly',
-        beforeEach: 'readonly',
-        afterEach: 'readonly',
-        beforeAll: 'readonly',
-        afterAll: 'readonly',
-        jest: 'readonly'
-      }
-    }
+    files: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'no-console': 'off',
+    },
   },
-  {
-    files: ['jest.config.cjs', 'jest.setup.cjs', 'playwright.config.ts'],
-    languageOptions: {
-      sourceType: 'commonjs'
-    }
-  }
-];
-
+]

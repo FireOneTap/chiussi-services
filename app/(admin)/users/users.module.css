@@ -1,0 +1,40 @@
+.accounts { overflow:hidden; }
+.panelHeading { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:23px 25px; border-bottom:1px solid #e4ebec; }
+.panelHeading > div { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.panelHeading h2 { margin:0; font-size:1rem; }
+.panelHeading > div > span { color:#566976; font-size:.76rem; }
+.search { display:flex; align-items:center; position:relative; min-width:245px; }
+.search svg { position:absolute; left:13px; color:#566976; }
+.search input { width:100%; padding-left:40px; }
+.account { display:grid; grid-template-columns:minmax(220px,1.5fr) minmax(210px,1fr) auto; gap:22px; align-items:center; padding:25px; border-bottom:1px solid #e4ebec; }
+.account:last-child { border-bottom:0; }
+.identity { display:flex; align-items:center; gap:13px; min-width:0; }
+.avatar { width:42px; height:42px; border-radius:12px; background:#e9f4f5; color:#255664; display:grid; place-items:center; font-weight:700; flex-shrink:0; }
+.identity h3 { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:.9rem; font-weight:600; margin:0 0 8px; overflow-wrap:anywhere; }
+.identity p { display:flex; align-items:center; gap:5px; margin:0; color:#566976; font-size:.74rem; }
+.you { background:#edf1f3; color:#566976; padding:3px 6px; border-radius:5px; font-size:.65rem; font-weight:600; }
+.roleBadge { display:inline-flex; align-items:center; gap:6px; padding:6px 9px; border-radius:6px; background:#f0f4f4; color:#405d68; font-size:.72rem; font-weight:600; }
+.adminRole { background:#e0f5f7; color:#205969; }
+.role p { font-size:.72rem; color:#566976; margin:8px 0 0; }
+.ownAccess { font-size:.74rem; color:#566976; }
+.pagination { display:flex; justify-content:space-between; align-items:center; gap:15px; padding:18px 25px; background:#fafbfb; border-top:1px solid #e4ebec; }
+.pagination > span { color:#566976; font-size:.75rem; }
+.pagination > div { display:flex; gap:8px; }
+.permissions { margin-top:30px; }
+.permissions > h2 { font-size:1rem; margin:0 0 16px; }
+.permissions > div { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; }
+.permissions article { padding:23px; background:#edf3f3; border:1px solid #e0e9e9; border-radius:12px; }
+.permissions article > svg { color:#32616d; }
+.permissions h3 { font-size:.85rem; margin:13px 0 8px; }
+.permissions p { margin:0; color:#566976; font-size:.8rem; line-height:1.7; }
+.success { display:flex; gap:9px; align-items:center; padding:13px 15px; border:1px solid #b7ddc6; background:#eef8f2; color:#256144; border-radius:9px; font-size:.85rem; margin:0 0 18px; overflow-wrap:anywhere; }
+.dialog { max-width:510px; padding:26px; }
+.dialogHeading { display:flex; align-items:center; justify-content:space-between; gap:15px; }
+.dialogHeading h2 { font-size:1.3rem; margin:0; }
+.targetEmail { margin:14px 0 23px; color:#566976; font-size:.88rem; overflow-wrap:anywhere; }
+.roleLabel { display:flex; flex-direction:column; gap:10px; font-size:.85rem; font-weight:600; }
+.roleExplanation { padding:14px 16px; background:#eef7f8; border-radius:9px; color:#35616b; font-size:.82rem; line-height:1.65; margin:15px 0; }
+.changeSummary { font-size:.82rem; color:#566976; line-height:1.6; margin:18px 0 23px; }
+.dialogActions { display:flex; flex-wrap:wrap; gap:8px; }
+@media(max-width:1100px) { .account { grid-template-columns:1fr auto; } .identity { grid-column:1 / -1; } }
+@media(max-width:650px) { .panelHeading { padding:19px; flex-direction:column; align-items:stretch; gap:14px; } .search { min-width:0; } .account { padding:20px; gap:18px 8px; grid-template-columns:1fr; } .identity { align-items:flex-start; gap:10px; } .identity h3 { font-size:.84rem; } .identity p { line-height:1.6; } .account > button { width:100%; } .permissions > div { grid-template-columns:1fr; } .permissions article { padding:20px; } .pagination { padding:18px; flex-direction:column; align-items:flex-start; } .pagination > div { width:100%; } .pagination button { flex:1; } .dialogActions button { width:100%; } }

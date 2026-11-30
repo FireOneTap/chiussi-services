@@ -47,6 +47,8 @@ export default function ConversionConsent() {
     setAnalyticsEnabled(choice === 'accepted')
   }
   return <> {analyticsEnabled && <Analytics mode="production" beforeSend={(event) => {
+    // Consent may be revoked after the analytics script has already loaded.
+    if (readChoice() !== 'accepted') return null
     try {
       const url = new URL(event.url)
       // Restrict measurements to the public pages and drop query strings and fragments.

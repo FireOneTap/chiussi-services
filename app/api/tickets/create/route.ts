@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { createServiceClient } from '@/lib/server/supabase'
 import { ApiError, apiError, json, readJson, requireSameOrigin, requestIp } from '@/lib/server/http'
 import { checkTicketRateLimit } from '@/lib/rateLimit'
+import { scheduleTicketAlert } from '@/lib/server/ticketAlert'
 
 const TicketSchema = z.object({
   service_type: z.enum(['Particulier', 'Professionnel', 'Administratif']),
@@ -41,6 +42,8 @@ export async function POST(request: NextRequest) {
       return json({ success: true, ticketId: existing.id })
     }
     if (error || !data) throw error || new Error('Missing ticket')
+    // Sent after the response; can never turn a saved request into an error.
+    scheduleTicketAlert(String(data.id))
     return json({ success: true, ticketId: data.id }, 201)
   } catch (error) { return apiError(error) }
 }

@@ -6,6 +6,9 @@ import { ArrowLeft, ArrowRight, CalendarDays, ClipboardList, Eye, EyeOff, LockKe
 import Link from 'next/link'
 import { AdminBrand } from '@/components/admin/AdminFrame'
 
+// Seule destination autorisée en dehors du tableau de bord : jamais une adresse libre.
+const destination = () => new URLSearchParams(window.location.search).get('next') === '/app' ? '/app' : '/dashboard'
+
 export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -21,7 +24,7 @@ export default function LoginPage() {
         const response = await fetch('/api/auth/me', { cache: 'no-store' })
         if (response.ok) {
           const data = await response.json()
-          if (active && data.permissions?.includes('view:admin')) router.replace('/dashboard')
+          if (active && data.permissions?.includes('view:admin')) router.replace(destination())
         }
       } catch { /* Keep the login form available when the session check fails. */ }
       finally { if (active) setChecking(false) }
@@ -38,7 +41,7 @@ export default function LoginPage() {
         setError(response.status === 429 ? 'Trop de tentatives. Veuillez réessayer dans 15 minutes.' : response.status === 401 ? 'Adresse e-mail ou mot de passe incorrect.' : result.error || 'La connexion est indisponible. Veuillez réessayer.')
         return
       }
-      router.replace('/dashboard'); router.refresh()
+      router.replace(destination()); router.refresh()
     } catch { setError('Connexion au serveur impossible. Vérifiez votre connexion et réessayez.') }
     finally { setLoading(false) }
   }

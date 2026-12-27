@@ -16,6 +16,7 @@ import { POST as addVisit } from '@/app/api/app/clients/[id]/visits/route'
 import { POST as addPayment } from '@/app/api/app/clients/[id]/payments/route'
 import { PATCH as editVisit } from '@/app/api/app/visits/[id]/route'
 import { POST as complete } from '@/app/api/app/visits/[id]/complete/route'
+import { POST as reopen } from '@/app/api/app/visits/[id]/reopen/route'
 
 const id = '40978303-627e-4073-a653-8419c160934f'
 const context = { params: Promise.resolve({ id }) }
@@ -33,20 +34,26 @@ describe('application clients', () => {
   it('refuse chaque route sans la permission, avant tout accès aux données', async () => {
     mocks.requirePermission.mockRejectedValue(new ApiError(403, 'Permission refusée.'))
     const results = await Promise.all([getDay(request()), getClients(request()), getClient(request(), context), addClient(request('POST', {})), editClient(request('PATCH', {}), context),
-      addVisit(request('POST', {}), context), addPayment(request('POST', {}), context), editVisit(request('PATCH', {}), context), complete(request('POST', done), context)])
-    expect(results.map(result => result.status)).toEqual(Array(9).fill(403))
+      addVisit(request('POST', {}), context), addPayment(request('POST', {}), context), editVisit(request('PATCH', {}), context), complete(request('POST', done), context), reopen(request('POST', {}), context)])
+    expect(results.map(result => result.status)).toEqual(Array(10).fill(403))
     for (const [, permission] of mocks.requirePermission.mock.calls) expect(permission).toBe('manage:clients')
     expect(mocks.rpc).not.toHaveBeenCalled()
   })
   it('refuse une écriture venue d’un autre site', async () => {
     const results = await Promise.all([addClient(request('POST', {}, 'https://autre.example')), editClient(request('PATCH', {}, 'https://autre.example'), context), addVisit(request('POST', {}, 'https://autre.example'), context),
-      addPayment(request('POST', {}, 'https://autre.example'), context), editVisit(request('PATCH', {}, 'https://autre.example'), context), complete(request('POST', done, 'https://autre.example'), context)])
-    expect(results.map(result => result.status)).toEqual(Array(6).fill(403))
+      addPayment(request('POST', {}, 'https://autre.example'), context), editVisit(request('PATCH', {}, 'https://autre.example'), context), complete(request('POST', done, 'https://autre.example'), context), reopen(request('POST', { expected: done.expected }, 'https://autre.example'), context)])
+    expect(results.map(result => result.status)).toEqual(Array(7).fill(403))
     expect(mocks.rpc).not.toHaveBeenCalled()
   })
   it('transmet la visite, la version lue et la clé anti-doublon', async () => {
     expect((await complete(request('POST', done), context)).status).toBe(200)
     expect(mocks.rpc).toHaveBeenCalledWith('app_visit_complete', { p_id: id, p_expected: done.expected, p_minutes: 60, p_tasks: done.tasks, p_note: '', p_on_plan: false, p_price: 6000, p_key: id, p_amount: 4050, p_method: 'especes' })
+  })
+  it('rouvre une visite seulement avec la version lue', async () => {
+    expect((await reopen(request('POST', {}), context)).status).toBe(400)
+    expect(mocks.rpc).not.toHaveBeenCalled()
+    expect((await reopen(request('POST', { expected: done.expected }), context)).status).toBe(200)
+    expect(mocks.rpc).toHaveBeenCalledWith('app_visit_reopen', { p_id: id, p_expected: done.expected })
   })
   it('refuse les saisies incohérentes', async () => {
     for (const change of [{ on_plan: true }, { minutes: 0 }, { payment: { amount_cents: 0, method: 'especes' } }, { payment: { amount_cents: 10, method: 'or' } }, { price_cents: 10.5 }, { extra: 1 }])

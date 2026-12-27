@@ -23,7 +23,7 @@ function Fields({ client, visit, go }: { client: Client; visit: Visit; go: Go })
   const [pay, setPay] = useState<Pay | ''>('')
   const [price, setPrice] = useState(cents(visit.price_cents))
   const [amount, setAmount] = useState(cents(visit.price_cents))
-  const [note, setNote] = useState('')
+  const [note, setNote] = useState(visit.note)
   const plan = client.plan_left_minutes
   const options: [Pay, string][] = [...methods.map(item => [item, methodLabels[item]] as [Pay, string]), ['rien', 'Rien reçu']]
   if (plan !== null) options.push(['forfait', 'Forfait'])

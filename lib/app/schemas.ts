@@ -39,3 +39,4 @@ export const PaymentSchema = payment.extend({ key: z.string().uuid() }).strict()
 export const CompleteSchema = z.object({ expected: version, key: z.string().uuid(), minutes: z.number().int().min(1).max(1440), tasks, note: text(2000),
   on_plan: z.boolean(), price_cents: cents, payment: payment.nullable() }).strict()
   .refine(value => !value.on_plan || (!value.payment && value.price_cents === 0), 'Une visite prise sur le forfait n’est pas facturée en plus.')
+export const ReopenSchema = z.object({ expected: version }).strict()

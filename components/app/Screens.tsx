@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Client, ClientFile, Day, Visit } from '@/lib/app/schemas'
 import { methodLabels } from '@/lib/app/schemas'
 import { dayLabel, duration, euros, hour, phoneLabel, shiftDay, today } from '@/lib/app/format'
-import { useLoad } from './api'
+import { api, useLoad, useSend } from './api'
 import type { Go } from './ClientApp'
 
 export function Problem({ error, retry }: { error?: string; retry: () => void }) {
@@ -48,6 +48,14 @@ export function DayScreen({ day, go, logout }: { day?: string; go: Go; logout: (
     </div>
   </main>
 }
+function Reopen({ visit, done }: { visit: Visit; done: () => void }) {
+  const { busy, error, send } = useSend()
+  const [asking, setAsking] = useState(false)
+  if (!asking) return <button className="ga-link" onClick={() => setAsking(true)}>Rouvrir cette visite</button>
+  const effects = [visit.paid_cents > 0 && `le paiement de ${euros(visit.paid_cents)} sera annulé`, visit.on_plan && visit.minutes && `${duration(visit.minutes)} seront rendues au forfait`].filter(Boolean).join(' et ')
+  return <div className="ga-card w"><p>Rouvrir cette visite ? Elle redeviendra prévue{effects && ', ' + effects}.</p>{error && <p className="ga-error" role="alert">{error}</p>}
+    <div className="ga-acts"><button className="ga-ghost" disabled={busy} onClick={() => setAsking(false)}>Non, la garder</button><button className="ga-ghost" disabled={busy} onClick={() => send(async () => { await api(`visits/${visit.id}/reopen`, 'POST', { expected: visit.updated_at }); done() })}>{busy ? 'Un instant…' : 'Oui, rouvrir'}</button></div></div>
+}
 const plain = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 export function ClientsScreen({ go }: { go: Go }) {
   const { data, error, reload } = useLoad<{ clients: Client[] }>('clients')
@@ -65,7 +73,7 @@ export function ClientsScreen({ go }: { go: Go }) {
     </div>
   </main>
 }
-export function ClientScreen({ id, go }: { id: string; go: Go }) {
+export function ClientScreen({ id, go, notify }: { id: string; go: Go; notify: (message: string) => void }) {
   const { data, error, reload } = useLoad<ClientFile>('clients/' + id)
   if (!data) return <main className="ga-page"><div className="ga-body"><Problem error={error} retry={reload} /></div></main>
   const { client, payments } = data
@@ -86,7 +94,7 @@ export function ClientScreen({ id, go }: { id: string; go: Go }) {
       <button className="ga-ghost" style={{ marginTop: 24, width: '100%' }} onClick={() => go(link + '/visite')}>Prévoir une visite</button>
       {!!past.length && <><h2>Historique</h2><ul>{past.map(visit => <li className="ga-line" key={visit.id}><strong>{visit.subject}</strong>
         <small>{[dayLabel(visit.day, true), visit.status === 'annulee' ? 'annulée' : null, visit.minutes && duration(visit.minutes), visit.on_plan ? 'pris sur le forfait' : visit.status === 'terminee' && `${euros(visit.paid_cents)} reçus sur ${euros(visit.price_cents)}`].filter(Boolean).join(' · ')}</small>
-        {visit.tasks.some(task => task.done) && <small>Fait : {visit.tasks.filter(task => task.done).map(task => task.t).join(', ')}</small>}{visit.status === 'terminee' && visit.tasks.some(task => !task.done) && <small>Reste à faire : {visit.tasks.filter(task => !task.done).map(task => task.t).join(', ')}</small>}{visit.note && <small>{visit.note}</small>}</li>)}</ul></>}
+        {visit.tasks.some(task => task.done) && <small>Fait : {visit.tasks.filter(task => task.done).map(task => task.t).join(', ')}</small>}{visit.status === 'terminee' && visit.tasks.some(task => !task.done) && <small>Reste à faire : {visit.tasks.filter(task => !task.done).map(task => task.t).join(', ')}</small>}{visit.note && <small>{visit.note}</small>}{visit.status === 'terminee' && <Reopen visit={visit} done={() => { reload(); notify('Visite rouverte') }} />}</li>)}</ul></>}
       {!!payments.length && <><h2>Paiements reçus</h2><ul>{payments.map(payment => <li className="ga-line" key={payment.id}><strong>{euros(payment.amount_cents)}</strong><small>{dayLabel(payment.day, true)} · {methodLabels[payment.method]}</small></li>)}</ul></>}
     </div>
   </main>

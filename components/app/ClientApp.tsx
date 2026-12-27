@@ -38,7 +38,7 @@ export default function ClientApp() {
     else if (action === 'visite') view = <VisitForm key={path} {...props} visitId={visitId} />
     else if (action === 'paiement') view = <PaymentForm key={path} {...props} />
     else if (action === 'terminer') view = <Complete key={path} {...props} visitId={visitId} />
-    else view = <ClientScreen key={path} {...props} />
+    else view = <ClientScreen key={path} {...props} notify={setToast} />
   }
   const tab = screen === 'clients' || screen === 'client' || screen === 'nouveau' ? 'clients' : 'jour'
   return <>

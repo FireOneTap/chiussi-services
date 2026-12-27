@@ -5,7 +5,7 @@ import { ApiError } from '@/lib/server/http'
 
 export type UserRole = 'admin' | 'moderator' | 'user'
 export const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
-  admin: ['read:tickets', 'create:tickets', 'update:tickets', 'delete:tickets', 'manage:users', 'view:admin', 'manage:appointments'],
+  admin: ['read:tickets', 'create:tickets', 'update:tickets', 'delete:tickets', 'manage:users', 'view:admin', 'manage:appointments', 'manage:clients'],
   moderator: ['read:tickets', 'create:tickets', 'update:tickets', 'view:admin', 'manage:appointments'],
   user: ['create:tickets'],
 }

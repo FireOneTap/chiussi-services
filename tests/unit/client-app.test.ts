@@ -17,6 +17,13 @@ import { POST as addPayment } from '@/app/api/app/clients/[id]/payments/route'
 import { PATCH as editVisit } from '@/app/api/app/visits/[id]/route'
 import { POST as complete } from '@/app/api/app/visits/[id]/complete/route'
 import { POST as reopen } from '@/app/api/app/visits/[id]/reopen/route'
+import { GET as getUpcoming } from '@/app/api/app/upcoming/route'
+import { GET as getMonth } from '@/app/api/app/month/route'
+import { GET as getExport } from '@/app/api/app/export/route'
+import { messageChoices, owed, smsLink } from '@/lib/app/messages'
+import { backupPage } from '@/lib/app/backup'
+import { shiftMonth } from '@/lib/app/format'
+import type { Backup, ClientFile } from '@/lib/app/schemas'
 
 const id = '40978303-627e-4073-a653-8419c160934f'
 const context = { params: Promise.resolve({ id }) }
@@ -34,8 +41,9 @@ describe('application clients', () => {
   it('refuse chaque route sans la permission, avant tout accès aux données', async () => {
     mocks.requirePermission.mockRejectedValue(new ApiError(403, 'Permission refusée.'))
     const results = await Promise.all([getDay(request()), getClients(request()), getClient(request(), context), addClient(request('POST', {})), editClient(request('PATCH', {}), context),
-      addVisit(request('POST', {}), context), addPayment(request('POST', {}), context), editVisit(request('PATCH', {}), context), complete(request('POST', done), context), reopen(request('POST', {}), context)])
-    expect(results.map(result => result.status)).toEqual(Array(10).fill(403))
+      addVisit(request('POST', {}), context), addPayment(request('POST', {}), context), editVisit(request('PATCH', {}), context), complete(request('POST', done), context), reopen(request('POST', {}), context),
+      getUpcoming(request()), getMonth(request()), getExport(request())])
+    expect(results.map(result => result.status)).toEqual(Array(13).fill(403))
     for (const [, permission] of mocks.requirePermission.mock.calls) expect(permission).toBe('manage:clients')
     expect(mocks.rpc).not.toHaveBeenCalled()
   })
@@ -70,6 +78,32 @@ describe('application clients', () => {
   it('lit les montants sans jamais deviner', () => {
     expect(['55', '40,50', '40.5', '1 200 €', '0'].map(parseEuros)).toEqual([5500, 4050, 4050, 120000, 0])
     expect(['', 'abc', '-5', '1,234', '5e3', '1.2.3'].map(parseEuros)).toEqual(Array(6).fill(null))
+  })
+  it('n’accepte qu’un mois lisible', async () => {
+    const month = (value: string) => getMonth(new NextRequest('https://example.com/api/app/month?month=' + value))
+    for (const value of ['', '2027-13', '2027-1', '2027-01-01']) expect((await month(value)).status).toBe(400)
+    expect(mocks.rpc).not.toHaveBeenCalled()
+    expect((await month('2027-01')).status).toBe(200)
+    expect(mocks.rpc).toHaveBeenCalledWith('app_month', { p_month: '2027-01-01' })
+    expect([shiftMonth('2027-01', -1), shiftMonth('2026-12', 1)]).toEqual(['2026-12', '2027-01'])
+  })
+  it('ne réclame que des visites terminées', () => {
+    const visit = (status: string, day: string, price_cents: number) => ({ status, day, time: '14:00', price_cents })
+    const file = (visits: unknown[], amount = 0) => ({ visits, payments: amount ? [{ amount_cents: amount }] : [] }) as unknown as ClientFile
+    const kinds = (value: ClientFile) => messageChoices(value, '2027-01-09').map(choice => choice[0])
+    expect(owed(file([visit('prevue', '2027-01-09', 6000)]))).toBe(0)
+    expect(kinds(file([visit('prevue', '2027-01-09', 6000)]))).toEqual(['confirmer', 'retard', 'libre'])
+    expect(kinds(file([visit('prevue', '2027-01-12', 6000), visit('terminee', '2027-01-02', 6000)], 2000))).toEqual(['confirmer', 'paiement', 'libre'])
+    expect(kinds(file([visit('prevue', '2027-01-02', 6000), visit('annulee', '2027-01-20', 6000)]))).toEqual(['libre'])
+    expect(messageChoices(file([visit('terminee', '2027-01-02', 6000)], 1950), '2027-01-09')[0][2]).toContain('il reste 40,50 € à régler')
+    expect(smsLink('0600000000', 'à & b?')).toBe('sms:0600000000?body=%C3%A0%20%26%20b%3F')
+  })
+  it('fait une copie lisible, complète et sans code actif', () => {
+    const data = { exported_at: '2027-01-09T10:00:00+00:00', visits: [], reopenings: [], clients: [{ id, ref: null, name: '<img src=x onerror=alert(1)></script>', phone: '', email: '', address: '', city: '', ask: '', plan_total_minutes: null, plan_left_minutes: null, updated_at: '' }],
+      payments: [{ id, client_id: id, visit_id: null, amount_cents: 4050, method: 'especes', received_at: '2027-01-09T10:00:00+00:00', cancelled_at: null }] } as Backup
+    const page = backupPage(data)
+    expect(page).not.toContain('<img'); expect(page.match(/<\/script>/g)).toHaveLength(1); expect(page).toContain('40,50')
+    expect(JSON.parse(/id="donnees">(.*)<\/script>/.exec(page)![1])).toEqual(data)
   })
   it('suit le jour de Paris', () => {
     expect(today(new Date('2026-12-31T23:30:00Z'))).toBe('2027-01-01')

@@ -10,9 +10,17 @@ export interface Visit { id: string; client_id: string; day: string; time: strin
 export interface Payment { id: string; visit_id: string | null; amount_cents: number; method: (typeof methods)[number]; day: string }
 export interface Day { visits: (Visit & { client: Client })[]; received_cents: number; due_cents: number }
 export interface ClientFile { client: Client; visits: Visit[]; payments: Payment[] }
+type Method = (typeof methods)[number]
+export interface Upcoming { visits: (Visit & { client: Client })[]; owed: { id: string; name: string; city: string; owed_cents: number }[] }
+export interface Month { received_cents: number; methods: Partial<Record<Method, number>>; payments: { id: string; client_id: string; client_name: string; amount_cents: number; method: Method; day: string }[] }
+/** Lignes brutes de la base, sans calcul. */
+export interface Backup { exported_at: string; clients: Omit<Client, 'due_cents'>[]
+  visits: (Omit<Visit, 'day' | 'time' | 'paid_cents'> & { start_at: string })[]
+  payments: { id: string; client_id: string; visit_id: string | null; amount_cents: number; method: Method; received_at: string; cancelled_at: string | null }[]; reopenings: unknown[] }
 
 const version = z.string().datetime({ offset: true })
 const cents = z.number().int().min(0).max(10000000)
+export const MonthSchema = z.string().regex(/^20\d\d-(?:0[1-9]|1[0-2])$/, 'Mois invalide.')
 export const DaySchema = z.string().date('Date invalide.')
 const text = (max: number) => z.string().trim().max(max, `${max} caractères maximum.`)
 const phone = text(30).transform(value => value.replace(/[\s.()-]/g, ''))

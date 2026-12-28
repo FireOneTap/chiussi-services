@@ -9,13 +9,13 @@ import type { Go } from './ClientApp'
 export function Problem({ error, retry }: { error?: string; retry: () => void }) {
   return error ? <div role="alert"><p className="ga-error">{error}</p><button className="ga-link" onClick={retry}>Réessayer</button></div> : <p className="ga-empty" role="status">Chargement…</p>
 }
-function Contact({ client }: { client: Client }) {
+function Contact({ client, go }: { client: Client; go: Go }) {
   const place = [client.address, client.city].filter(Boolean).join(', ')
   if (!client.phone && !place) return null
   return <div className="ga-acts">
     {client.phone && <a className="ga-ghost" href={'tel:' + client.phone}>Appeler</a>}
     {place && <a className="ga-ghost" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place)} target="_blank" rel="noopener noreferrer">Itinéraire</a>}
-    {client.phone && <a className="ga-ghost" href={'sms:' + client.phone}>Message</a>}
+    {client.phone && <button className="ga-ghost" onClick={() => go(`client/${client.id}/message`)}>Message</button>}
   </div>
 }
 function Tag({ visit, client }: { visit: Visit; client: Client }) {
@@ -33,7 +33,7 @@ export function DayScreen({ day, go, logout }: { day?: string; go: Go; logout: (
       <div className="ga-top"><button onClick={() => go('jour/' + shiftDay(current, -1))}>Veille</button>{!isToday && <button onClick={() => go('jour')}>Aujourd’hui</button>}<button onClick={() => go('jour/' + shiftDay(current, 1))}>Lendemain</button></div>
       <h1>{dayLabel(current)}</h1>
       {next && <div className="ga-next"><p>Prochaine visite</p><b>{hour(next.time)}</b><strong>{next.client.name}</strong><p>{[next.subject, next.client.city].filter(Boolean).join(', ')}</p>
-        <Contact client={next.client} /><button className="ga-big" onClick={() => go('client/' + next.client_id)}>Ouvrir la fiche</button></div>}
+        <Contact client={next.client} go={go} /><button className="ga-big" onClick={() => go('client/' + next.client_id)}>Ouvrir la fiche</button></div>}
       {data && !next && <p>{data.visits.length ? 'Toutes les visites sont terminées.' : 'Aucune visite prévue.'}</p>}
     </header>
     <div className="ga-body">
@@ -82,7 +82,7 @@ export function ClientScreen({ id, go, notify }: { id: string; go: Go; notify: (
   const link = 'client/' + id
   return <main className="ga-page">
     <header className="ga-head"><div className="ga-top"><button onClick={() => go('clients')}>Tous les clients</button><button onClick={() => go(link + '/modifier')}>Modifier</button></div>
-      <h1>{client.name}</h1><p>{[client.address, client.city].filter(Boolean).join(', ') || 'Adresse à demander'}<br />{client.phone ? phoneLabel(client.phone) : 'Téléphone à demander'}{client.email && <><br />{client.email}</>}</p><Contact client={client} /></header>
+      <h1>{client.name}</h1><p>{[client.address, client.city].filter(Boolean).join(', ') || 'Adresse à demander'}<br />{client.phone ? phoneLabel(client.phone) : 'Téléphone à demander'}{client.email && <><br />{client.email}</>}</p><Contact client={client} go={go} /></header>
     <div className="ga-body">
       {error && <Problem error={error} retry={reload} />}
       {client.plan_total_minutes !== null && client.plan_left_minutes !== null && <div className="ga-card"><b>{duration(client.plan_left_minutes)} restantes</b>sur un forfait de {duration(client.plan_total_minutes)}<progress aria-label="Temps restant" value={client.plan_left_minutes} max={client.plan_total_minutes} /></div>}
